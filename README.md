@@ -36,7 +36,7 @@ On gagne 1 étoile par bonne réponse, avec des bonus pour les séries et les sa
 
 La progression est enregistrée dans le navigateur du téléphone (localStorage).
 
-## Branche `test-jeux-interactifs` (à tester)
+## Aussi dans l'appli
 
 - **Nouveaux exercices** : Comparer (<, =, >), Ranger des nombres, Lire l'heure (horloge), Durées, Rendre la monnaie (pièces et billets), Calendrier.
 - **Défi du jour** : 5 questions surprises par jour, avec une série de jours consécutifs.

@@ -53,6 +53,8 @@ section[hidden]{display:none}
 .tile:active{transform:translateY(3px);box-shadow:0 2px 0 var(--line)}
 .g{width:48px;height:48px;border-radius:14px;background:var(--c);color:#fff;display:grid;place-items:center;font:700 26px Fredoka,sans-serif}
 .tile b{font:600 20px Fredoka,sans-serif}
+.grp{grid-column:1/-1;font:600 22px Fredoka,sans-serif;margin:8px 2px -2px}
+.g.sm{font-size:18px}
 .lvl{font-weight:800;font-size:14px;color:var(--soft)}
 .dots{display:flex;gap:4px}.dots i{flex:1;height:8px;border-radius:4px;background:var(--line)}.dots i.on{background:var(--c)}
 .tile small{font-size:13px;color:var(--soft);line-height:1.3}
@@ -109,6 +111,7 @@ section[hidden]{display:none}
 .say[hidden]{display:none}
 .say svg{width:24px;height:24px;fill:var(--ink)}
 .q{font:600 clamp(34px,10vw,52px) Fredoka,sans-serif;text-align:center;padding:10px 0;overflow-wrap:anywhere}
+.q.mid{font-size:clamp(26px,7.5vw,36px)}
 .q.long{font:700 clamp(18px,4.8vw,21px)/1.4 Nunito,sans-serif;text-align:left;padding:2px 0}
 .ans{font:600 40px Fredoka,sans-serif;text-align:center;border-radius:18px;padding:8px;min-height:68px;background:var(--bg);border:3px dashed var(--line);transition:background .2s}
 .ans.ok{background:#c9f5e4;color:#0b5e49;border-style:solid;border-color:var(--ok)}
@@ -252,6 +255,9 @@ section[hidden]{display:none}
   <div class="panel set">
     <label for="nom">Prénom de l’enfant</label>
     <input type="text" id="nom" maxlength="20" autocomplete="off" placeholder="Prénom">
+    <label for="amis">Prénoms pour les problèmes</label>
+    <input type="text" id="amis" maxlength="120" autocomplete="off" placeholder="Ex. Emma, Tom, Lina">
+    <p class="note" style="margin:4px 0 0">Les copains et la famille, séparés par des virgules.</p>
     <label for="nq">Questions par série</label>
     <select id="nq"><option value="5">5 questions</option><option value="10">10 questions</option><option value="15">15 questions</option></select>
     <label for="seuil">Pour passer au niveau suivant</label>
@@ -311,10 +317,16 @@ const w99=n=>{if(n<17)return U[n];if(n<20)return 'dix-'+U[n-10];const t=Math.flo
 const w999=n=>{const c=Math.floor(n/100),r=n%100;let s='';if(c)s=c==1?'cent':U[c]+' cent'+(r==0?'s':'');if(r)s+=(s?' ':'')+w99(r);return s||'zéro'};
 const words=n=>{const m=Math.floor(n/1000),r=n%1000;let s='';if(m)s=m==1?'mille':U[m]+' mille';if(r)s+=(s?' ':'')+w999(r);return s||'zéro'};
 
+/* prénoms des problèmes : ceux des réglages, sinon une liste par défaut */
+const DEF_NAMES=['Léo','Inès','Tom','Jade','Nina','Hugo','Lina','Malo'];
+const names=()=>{const l=[...(S.friends||[])];if(S.name)l.push(S.name);return l.length>=2?l:[...l,...DEF_NAMES]};
+const two=()=>{const l=names(),a=pick(l);let b=pick(l);for(let i=0;i<20&&b==a;i++)b=pick(l);if(b==a)b=pick(DEF_NAMES.filter(x=>x!=a));return[a,b]};
+
 /* ---------- exercices (repris de MathChildGame, un niveau par type) ---------- */
-const op=(a,s,b,r)=>({q:a+' '+s+' '+b+' = ?',ans:r,say:a+' '+({'+':'plus','−':'moins','×':'fois'}[s])+' '+b});
+const op=(a,s,b,r)=>({q:a+' '+s+' '+b+' = ?',ans:r,say:a+' '+({'+':'plus','−':'moins','×':'fois','÷':'divisé par'}[s])+' '+b});
+const txt=(q,ans,o={})=>({q,ans,say:q,long:1,...o});
 const TYPES=[
- {id:'add',name:'Addition',g:'+',c:'#ff7a45',levels:['Unités, sans retenue','Avec une retenue','Dizaines, sans retenue','Dizaines, avec retenue','Centaines, sans retenue','Centaines, avec retenues'],
+ {id:'add',grp:'calc',name:'Addition',g:'+',c:'#ff7a45',levels:['Unités, sans retenue','Avec une retenue','Dizaines, sans retenue','Dizaines, avec retenue','Centaines, sans retenue','Centaines, avec retenues'],
   gen(l){const L=[
    ()=>until(()=>[R(1,8),R(1,8)],(a,b)=>a+b<=9),
    ()=>until(()=>[R(11,89),R(2,9)],(a,b)=>a%10+b>=10&&a+b<100),
@@ -323,7 +335,7 @@ const TYPES=[
    ()=>until(()=>[R(101,888),R(101,888)],(a,b)=>carries(a,b)==0&&a+b<=999),
    ()=>until(()=>[R(101,899),R(11,899)],(a,b)=>carries(a,b)>0&&a+b<=999)];
    const[a,b]=L[l-1]();return op(a,'+',b,a+b)}},
- {id:'sub',name:'Soustraction',g:'−',c:'#10a39a',levels:['Unités','Avec une retenue','Dizaines, sans retenue','Dizaines, avec retenue','Centaines, sans retenue','Centaines, avec retenues'],
+ {id:'sub',grp:'calc',name:'Soustraction',g:'−',c:'#10a39a',levels:['Unités','Avec une retenue','Dizaines, sans retenue','Dizaines, avec retenue','Centaines, sans retenue','Centaines, avec retenues'],
   gen(l){const L=[
    ()=>until(()=>[R(2,9),R(1,8)],(a,b)=>b<a),
    ()=>until(()=>[R(11,99),R(2,9)],(a,b)=>a%10<b),
@@ -332,11 +344,11 @@ const TYPES=[
    ()=>until(()=>[R(201,999),R(11,899)],(a,b)=>b<a&&borrows(a,b)==0),
    ()=>until(()=>[R(201,999),R(11,899)],(a,b)=>b<a&&borrows(a,b)>0)];
    const[a,b]=L[l-1]();return op(a,'−',b,a-b)}},
- {id:'mul',name:'Multiplication',g:'×',c:'#e5337a',levels:['Tables de 2, 5 et 10','Tables de 2 à 5','Tables de 2 à 6','Tables de 2 à 9','Grand nombre × chiffre','Grand nombre × chiffre, avec retenue'],
+ {id:'mul',grp:'calc',name:'Multiplication',g:'×',c:'#e5337a',levels:['Tables de 2, 5 et 10','Tables de 2 à 5','Tables de 2 à 6','Tables de 2 à 9','Grand nombre × chiffre','Grand nombre × chiffre, avec retenue'],
   gen(l){if(l<=4){const t=pick([[2,5,10],[2,3,4,5,10],[2,3,4,5,6],[2,3,4,5,6,7,8,9,6,7,8,9]][l-1]),f=l==4?R(2,10):R(1,10);return Math.random()<.5?op(t,'×',f,t*f):op(f,'×',t,t*f)}
    const[a,b]=l==5?until(()=>[R(11,44),R(2,4)],(a,b)=>(a%10)*b<10&&Math.floor(a/10)*b<10):until(()=>[R(12,99),R(3,9)],(a,b)=>(a%10)*b>=10&&a*b<1000);
    return op(a,'×',b,a*b)}},
- {id:'num',name:'Numération',g:'12',c:'#4a6cf7',levels:['Dizaines et unités','Centaines, dizaines, unités','Chiffre des dizaines','Chiffre des centaines','Nombres en lettres','Milliers'],
+ {id:'num',grp:'nomb',name:'Numération',g:'12',c:'#4a6cf7',levels:['Dizaines et unités','Centaines, dizaines, unités','Chiffre des dizaines','Chiffre des centaines','Nombres en lettres','Milliers'],
   gen(l){
    if(l==1){const d=R(1,9),u=R(0,9),q=pl(d,'dizaine')+' et '+pl(u,'unité')+' = ?';return{q,ans:d*10+u,say:q.replace(' = ?','')+', ça fait combien ?'}}
    if(l==2){const c=R(1,9),d=R(0,9),u=R(0,9),q=pl(c,'centaine')+', '+pl(d,'dizaine')+' et '+pl(u,'unité')+' = ?';return{q,ans:c*100+d*10+u,say:q.replace(' = ?','')+', ça fait combien ?'}}
@@ -347,33 +359,97 @@ const TYPES=[
    if(Math.random()<.5){const n=R(1001,9999),q='Écris en chiffres : '+words(n);return{q,ans:n,say:'Écris en chiffres : '+n,long:1}}
    const m=R(1,9),c=R(0,9),d=R(0,9),u=R(0,9),parts=[[m,'millier'],[c,'centaine'],[d,'dizaine'],[u,'unité']].filter(p=>p[0]>0).sort(()=>Math.random()-.5);
    const q='Quel nombre fait '+parts.map(p=>pl(p[0],p[1])).join(', ')+' ?';return{q,ans:m*1000+c*100+d*10+u,say:q,long:1}}},
- {id:'eur',name:'Euros',g:'€',c:'#c98a00',eur:1,levels:['Soustraire des euros','Additionner des euros','Avec des dizaines de centimes','Avec des centimes','Jusqu’à 100 €'],
+ {id:'eur',grp:'mes',name:'Euros',g:'€',c:'#c98a00',eur:1,levels:['Soustraire des euros','Additionner des euros','Avec des dizaines de centimes','Avec des centimes','Jusqu’à 100 €'],
   gen(l){let a,b,s;
    if(l==1){a=R(2,10)*100;b=R(1,a/100-1)*100;s='−'}
    else if(l==2){a=R(1,10)*100;b=R(1,10)*100;s='+'}
    else{const rg=[[10,99,10,99,10],[100,1999,50,999,1],[500,9999,100,4999,1]][l-3];s=pick(['+','−']);
      [a,b]=until(()=>[R(rg[0],rg[1])*rg[4],R(rg[2],rg[3])*rg[4]],(a,b)=>s=='+'||b<a)}
    return{q:eur(a)+' '+s+' '+eur(b)+' = ?',ans:s=='+'?a+b:a-b,eur:1,say:sayEur(a)+(s=='+'?' plus ':' moins ')+sayEur(b)}}},
- {id:'pb',name:'Problèmes',g:'?',c:'#8a5cf6',levels:['Ajouter ou enlever','Plusieurs étapes simples','Des paquets identiques','Deux étapes','Problèmes à étapes'],
+ {id:'div',grp:'calc',name:'Division',g:'÷',c:'#d1495b',levels:['Partager en 2','Tables de 2 à 5','Tables de 2 à 9','Problèmes de partage','Combien de paquets ?','Quel est le reste ?'],
+  gen(l){
+   if(l==1){const n=R(2,10);return txt('Partage '+2*n+' bonbons entre 2 enfants. Combien de bonbons pour chacun ?',n)}
+   if(l<=3){const d=l==2?R(2,5):R(2,9),q=R(l==2?1:2,10);return op(d*q,'÷',d,q)}
+   if(l==4){const d=R(3,6),q=R(3,10),o=pick([['images','partagées','d’images'],['billes','partagées','de billes'],['cartes','partagées','de cartes'],['gâteaux','partagés','de gâteaux']]);return txt(d*q+' '+o[0]+' sont '+o[1]+' entre '+d+' enfants. Combien '+o[2]+' pour chacun ?',q)}
+   if(l==5){const b=pick([4,5,6,10]),q=R(2,9),r=R(1,b-1),o=pick([['œufs','boîtes','complètes'],['crayons','trousses','complètes'],['gâteaux','sachets','complets']]);
+     return txt('On range '+(b*q+r)+' '+o[0]+' dans des '+o[1]+' de '+b+'. Combien de '+o[1]+' '+o[2]+' peut-on remplir ?',q)}
+   const d=R(3,6),q=R(2,9),r=R(1,d-1);return txt((d*q+r)+' billes sont partagées équitablement entre '+d+' enfants. Chacun en reçoit autant que possible. Combien de billes reste-t-il ?',r)}},
+ {id:'comp',grp:'calc',name:'Compléments',g:'+?',c:'#ef8a17',levels:['Compléments à 10','Compléments à 20','À la dizaine suivante','À 100 avec des dizaines','À 100','À 1 000'],
+  gen(l){let a,t;
+   if(l==1){a=R(1,9);t=10}else if(l==2){a=R(1,19);t=20}
+   else if(l==3){a=until(()=>[R(11,98)],n=>n%10!=0)[0];t=Math.ceil(a/10)*10}
+   else if(l==4){a=R(1,9)*10;t=100}else if(l==5){a=until(()=>[R(11,98)],n=>n%10!=0)[0];t=100}
+   else{a=Math.random()<.5?R(1,9)*100:R(1,99)*10;t=1000;if(a%100==0&&Math.random()<.5)a=R(11,99)*10}
+   return{q:a+' + ? = '+t,ans:t-a,say:a+' plus combien égale '+t+' ?'}}},
+ {id:'dbl',grp:'calc',name:'Doubles et moitiés',g:'×2',c:'#b5179e',levels:['Doubles jusqu’à 10','Moitiés jusqu’à 20','Doubles jusqu’à 50','Moitiés jusqu’à 100','Doubles et moitiés des centaines','Doubles et moitiés difficiles'],
+  gen(l){const D=n=>({q:'Le double de '+n+' = ?',ans:2*n,say:'Quel est le double de '+n+' ?'}),M=n=>({q:'La moitié de '+n+' = ?',ans:n/2,say:'Quelle est la moitié de '+n+' ?'});
+   if(l==1)return D(R(1,10));if(l==2)return M(2*R(1,10));if(l==3)return D(R(11,50));if(l==4)return M(2*R(11,50));
+   if(l==5)return Math.random()<.5?D(R(2,10)*50):M(R(1,10)*100);
+   return Math.random()<.5?D(R(51,99)):M(R(1,9)*20+10)}},
+ {id:'x10',grp:'calc',name:'× 10, × 100',g:'×10',c:'#7b2cbf',levels:['× 10','× 10 avec des grands nombres','× 100','× 10 ou × 100','× 1 000','Diviser par 10 ou 100'],
+  gen(l){if(l==1){const a=R(1,9);return op(a,'×',10,a*10)}
+   const f=l==2?[R(11,99),10]:l==3?[R(1,99),100]:l==4?pick([[R(101,999),10],[R(11,99),100]]):l==5?pick([[R(1,9),1000],[R(11,99),100],[R(101,999),10]]):null;
+   if(f){const o=op(f[0],'×',f[1],f[0]*f[1]);return o}
+   const k=pick([10,100]),q=k==10?R(2,99):R(2,9);return op(q*k,'÷',k,q)}},
+ {id:'suite',grp:'nomb',name:'Suites logiques',g:'…',c:'#2d6a4f',levels:['De 1, 2 ou 5 en plus','De 10 en 10','En descendant','De 3, 4 ou 25 en plus','De 50 ou 100','Le nombre manquant'],
+  gen(l){let s,k,hide=4,dbl=false;
+   if(l==1){k=pick([1,2,5]);s=k==5?R(0,6)*5:R(0,20)}
+   else if(l==2){k=10;s=R(0,60)}
+   else if(l==3){k=pick([-1,-2,-5,-10]);s=R(-4*k+(k==-10?0:2),k==-10?100:60);if(k==-5||k==-10)s-=s%(-k)}
+   else if(l==4){k=pick([3,4,25]);s=k==25?R(0,8)*25:R(0,30)}
+   else if(l==5){k=pick([50,100,-50,-100]);s=k>0?R(0,18)*50:R(8,18)*50}
+   else{if(Math.random()<.2){dbl=true;s=R(1,5)}else{k=pick([2,3,4,5,10,25,-2,-5,-10]);s=k>0?R(0,40):R(40,90);if(Math.abs(k)>=5)s-=s%Math.abs(k)}hide=R(1,4)}
+   const seq=[];for(let i=0;i<5;i++)seq.push(dbl?s*2**i:s+i*k);
+   const ans=seq[hide];const shown=seq.map((v,i)=>i==hide?'?':v);
+   return{q:shown.join(', '),ans,say:shown.map(v=>v=='?'?'combien ?':v).join(', ')}}},
+ {id:'arr',grp:'nomb',name:'Arrondir',g:'≈',c:'#457b9d',levels:['À la dizaine près, jusqu’à 100','À la dizaine près','À la centaine près','À la centaine près, jusqu’à 9 999','Au millier près','Encadrer entre deux dizaines'],
+  gen(l){const r=(n,k)=>Math.round(n/k)*k,w=['à la dizaine la plus proche','à la dizaine la plus proche','à la centaine la plus proche','à la centaine la plus proche','au millier le plus proche'];
+   if(l<=5){const[lo,hi,k]=[[11,99,10],[101,999,10],[101,999,100],[1001,9999,100],[1001,9999,1000]][l-1];
+     const n=until(()=>[R(lo,hi)],n=>n%k!=0&&n%k!=k/2)[0];return txt('Arrondis '+n+' '+w[l-1]+'.',r(n,k))}
+   const n=until(()=>[R(101,999)],n=>n%10!=0)[0],a=n-n%10;
+   return Math.random()<.5?txt(n+' est entre '+a+' et ?',a+10,{long:0}):txt(n+' est entre ? et '+(a+10),a,{long:0})}},
+ {id:'conv',grp:'mes',name:'Mesures',g:'cm',c:'#3a86ff',levels:['Mètres en centimètres','Centimètres en mètres','Kilos et grammes','Litres et centilitres','Mesures mélangées','Kilomètres et mètres'],
+  gen(l){const a=R(1,9),C=(q,ans,say)=>({q,ans,say});
+   if(l==1)return C(a+' m = ? cm',100*a,a+' mètres, combien de centimètres ?');
+   if(l==2)return C(100*a+' cm = ? m',a,100*a+' centimètres, combien de mètres ?');
+   if(l==3)return Math.random()<.5?C(a+' kg = ? g',1000*a,a+' kilos, combien de grammes ?'):C(1000*a+' g = ? kg',a,1000*a+' grammes, combien de kilos ?');
+   if(l==4)return Math.random()<.5?C(a+' L = ? cL',100*a,a+' litres, combien de centilitres ?'):C(100*a+' cL = ? L',a,100*a+' centilitres, combien de litres ?');
+   if(l==5){const t=pick([['m','cm',100,'mètres','centimètres'],['kg','g',1000,'kilos','grammes'],['L','cL',100,'litres','centilitres']]),b=R(1,t[2]-1);
+     return C(a+' '+t[0]+' '+b+' '+t[1]+' = ? '+t[1],a*t[2]+b,a+' '+t[3]+' et '+b+' '+t[4]+', combien de '+t[4]+' ?')}
+   const b=R(1,999);return pick([C(a+' km = ? m',1000*a,a+' kilomètres, combien de mètres ?'),C(1000*a+' m = ? km',a,1000*a+' mètres, combien de kilomètres ?'),C(a+' km '+b+' m = ? m',1000*a+b,a+' kilomètres et '+b+' mètres, combien de mètres ?')])}},
+ {id:'pb',grp:'pb',name:'Problèmes',g:'?',c:'#8a5cf6',levels:['Ajouter ou enlever','Plusieurs étapes simples','Des paquets identiques','Deux étapes','Problèmes à étapes','Moitié, tiers, quart'],
   gen(l){const ok=PB.filter(p=>p[0]<=l),same=ok.filter(p=>p[0]==l);const p=(same.length&&Math.random()<.6)?pick(same):pick(ok);const[q,ans]=p[1]();return{q,ans,say:q,long:1}}}
 ];
 const PB=[
- [1,()=>{const a=R(10,60),b=a+R(3,30);return['Anaïs a ramassé '+a+' coquillages. Son frère en a ramassé '+b+'. Combien de coquillages manque-t-il à Anaïs pour en avoir autant que son frère ?',b-a]}],
+ [1,()=>{const[A,B]=two(),a=R(10,60),b=a+R(3,30);return[A+' a ramassé '+a+' coquillages. '+B+' en a ramassé '+b+'. Combien de coquillages manque-t-il à '+A+' pour en avoir autant que '+B+' ?',b-a]}],
  [1,()=>{const d=R(5,40),j=R(5,30);return['Un vendeur ajoute '+j+' poissons dans un aquarium. Il y a maintenant '+(d+j)+' poissons. Combien de poissons y avait-il au départ ?',d]}],
- [1,()=>{const a=R(12,45),b=R(5,25);return['Léo a '+a+' billes. À la récré, il en gagne '+b+'. Combien de billes a-t-il maintenant ?',a+b]}],
- [2,()=>{const j=R(5,25),v=R(5,25);return['Margot achète un filet de '+j+' pommes jaunes et un filet de '+v+' pommes vertes. Combien de pommes a-t-elle en tout ?',j+v]}],
- [2,()=>{const g=R(2,6),s=R(1,3),c=R(3,7),t=g+s+c;let b=5;while(b<=t)b+=5;return['Mathilde achète des gâteaux à '+g+' €, un soda à '+s+' € et du chocolat à '+c+' €. Elle paie avec un billet de '+b+' €. Combien d’euros lui rend-on ?',b-t]}],
+ [1,()=>{const[A]=two(),a=R(12,45),b=R(5,25);return[A+' a '+a+' billes. À la récré, '+A+' en gagne '+b+'. Combien de billes possède maintenant '+A+' ?',a+b]}],
+ [1,()=>{const[A]=two(),b=R(3,15),r=R(2,20);return['Après avoir dépensé '+b+' €, '+A+' a encore '+r+' € dans sa tirelire. Combien d’euros y avait-il dans la tirelire au départ ?',b+r]}],
+ [2,()=>{const[A]=two(),j=R(5,25),v=R(5,25);return[A+' achète un filet de '+j+' pommes jaunes et un filet de '+v+' pommes vertes. Combien de pommes cela fait-il en tout ?',j+v]}],
+ [2,()=>{const[A]=two(),g=R(2,6),s=R(1,3),c=R(3,7),t=g+s+c;let b=5;while(b<=t)b+=5;return[A+' achète des gâteaux à '+g+' €, un soda à '+s+' € et du chocolat à '+c+' €. '+A+' paie avec un billet de '+b+' €. Combien d’euros rend-on à '+A+' ?',b-t]}],
  [2,()=>{const a=R(25,60),b=R(5,20);return['Dans un bus, il y a '+a+' passagers. À l’arrêt, '+b+' passagers descendent. Combien de passagers reste-t-il dans le bus ?',a-b]}],
- [3,()=>{const n=R(2,8),p=R(3,10);return['Juliette achète '+n+' filets contenant chacun '+p+' pommes. Combien de pommes Juliette a-t-elle achetées en tout ?',n*p]}],
+ [2,()=>{const[A]=two(),a=R(15,40),b=R(5,20);return['Un bus part à 8 h avec '+a+' passagers. À l’arrêt suivant, '+b+' personnes montent. Le chauffeur s’appelle '+A+'. Combien de passagers y a-t-il maintenant ?',a+b]}],
+ [2,()=>{const[A,B]=two(),g=R(5,15),r=R(10,30);return[A+' donne '+g+' images à '+B+'. Maintenant, '+A+' a encore '+r+' images. Combien d’images y avait-il au départ ?',g+r]}],
+ [2,()=>{const[A]=two(),age=R(7,9),a=R(10,40),b=R(5,15);return[A+' a '+age+' ans. '+A+' a '+a+' cartes et en reçoit '+b+' pour son anniversaire. Combien de cartes possède maintenant '+A+' ?',a+b]}],
+ [3,()=>{const[A]=two(),n=R(2,8),p=R(3,10);return[A+' achète '+n+' filets contenant chacun '+p+' pommes. Combien de pommes y a-t-il en tout ?',n*p]}],
  [3,()=>{const f=R(2,6),p=R(4,8);return['Un filet contient '+p+' pamplemousses. Combien de pamplemousses y a-t-il dans '+f+' filets ?',f*p]}],
  [3,()=>{const n=R(3,9);return['Une boîte contient 6 œufs. Combien d’œufs y a-t-il dans '+n+' boîtes ?',6*n]}],
- [4,()=>{const f=R(3,8),g=R(1,5),c=R(2,4);return['Mylène invite '+f+' filles et '+g+' garçons. Elle prévoit '+c+' crêpes par personne, elle comprise. Combien de crêpes faut-il en tout ?',(f+g+1)*c]}],
+ [3,()=>{const n=R(3,8),p=R(2,5),h=R(10,12);return['Il est '+h+' h. Un jardinier plante '+n+' rangées de '+p+' tulipes. Combien de tulipes a-t-il plantées ?',n*p]}],
+ [4,()=>{const[A]=two(),f=R(3,8),g=R(1,5),c=R(2,4);return[A+' invite '+f+' filles et '+g+' garçons. Il faut '+c+' crêpes par personne, y compris pour '+A+'. Combien de crêpes faut-il en tout ?',(f+g+1)*c]}],
  [4,()=>{const e=R(30,60),n=R(10,30),a=R(5,15);return['Une chorale compte '+e+' enfants et '+a+' adultes. '+n+' enfants de plus s’inscrivent. Combien d’enfants y a-t-il maintenant dans la chorale ?',e+n]}],
- [4,()=>{const p=R(80,150),a=R(10,30),b=R(10,30);return['Un livre a '+p+' pages. Lina en lit '+a+' le matin et '+b+' l’après-midi. Combien de pages lui reste-t-il à lire ?',p-a-b]}],
+ [4,()=>{const[A]=two(),p=R(80,150),a=R(10,30),b=R(10,30);return['Un livre a '+p+' pages. '+A+' en lit '+a+' le matin et '+b+' l’après-midi. Combien de pages reste-t-il à lire à '+A+' ?',p-a-b]}],
+ [4,()=>{const[A]=two(),a=R(5,15),b=R(5,15),t=a+b+R(10,30);return['Après avoir gagné '+a+' billes le matin et '+b+' l’après-midi, '+A+' a '+t+' billes. Combien de billes y avait-il avant de jouer ?',t-a-b]}],
+ [4,()=>{const f=R(10,14),g=R(10,14),k=R(30,55);return['Dans une classe, il y a '+f+' filles et '+g+' garçons. La maîtresse a '+k+' ans. Chaque élève apporte 2 crayons. Combien de crayons y a-t-il en tout ?',(f+g)*2]}],
  [5,()=>{const r1=R(3,6),s1=R(10,15),r2=R(2,4),s2=R(6,10),t=r1*s1+r2*s2,i=R(10,t-1);return['Une salle a '+r1+' rangées de '+s1+' sièges et '+r2+' rangées de '+s2+' sièges. '+i+' personnes sont assises. Combien de sièges sont encore libres ?',t-i]}],
- [5,()=>{const p=R(3,9),n=R(3,8),b=Math.ceil((p*n+1)/10)*10;return['Une boîte de crayons coûte '+p+' €. Tom achète '+n+' boîtes et paie avec '+b+' €. Combien d’euros lui rend-on ?',b-p*n]}],
- [5,()=>{const s=R(4,8),l=R(12,25),p=R(10,s*l-10);return['Une bibliothèque a '+s+' étagères de '+l+' livres. On prête '+p+' livres. Combien de livres reste-t-il sur les étagères ?',s*l-p]}]
+ [5,()=>{const[A]=two(),p=R(3,9),n=R(3,8),b=Math.ceil((p*n+1)/10)*10;return['Une boîte de crayons coûte '+p+' €. '+A+' achète '+n+' boîtes et paie avec '+b+' €. Combien d’euros rend-on à '+A+' ?',b-p*n]}],
+ [5,()=>{const s=R(4,8),l=R(12,25),p=R(10,s*l-10);return['Une bibliothèque a '+s+' étagères de '+l+' livres. On prête '+p+' livres. Combien de livres reste-t-il sur les étagères ?',s*l-p]}],
+ [6,()=>{const n=2*R(10,15);return['La moitié des '+n+' élèves de la classe mange à la cantine. Combien d’élèves mangent à la cantine ?',n/2]}],
+ [6,()=>{const[A]=two(),p=pick([4,8,12]);return['Une pizza est coupée en '+p+' parts. '+A+' en mange le quart. Combien de parts cela fait-il ?',p/4]}],
+ [6,()=>{const[A]=two(),n=3*R(4,10);return[A+' a '+n+' billes. Un tiers des billes sont bleues. Combien y a-t-il de billes bleues ?',n/3]}],
+ [6,()=>{const[A]=two(),p=2*R(20,60);return[A+' a lu la moitié d’un livre de '+p+' pages. Combien de pages reste-t-il à lire ?',p/2]}],
+ [6,()=>{const n=4*R(5,8);return['Il y a '+n+' élèves dans la classe. Les trois quarts font du sport le mercredi. Combien d’élèves font du sport le mercredi ?',n/4*3]}]
 ];
+const GROUPS=[['calc','Calcul'],['nomb','Nombres'],['mes','Mesures et monnaie'],['pb','Problèmes']];
 const TY=Object.fromEntries(TYPES.map(t=>[t.id,t]));
 const maxL=t=>TY[t].levels.length;
 
@@ -384,7 +460,7 @@ const BADGES=[
  {id:'s5',g:'5',c:'#f0812f',n:'En feu',d:'5 bonnes réponses d’affilée'},
  {id:'s15',g:'15',c:'#c4260c',n:'Inarrêtable',d:'15 bonnes réponses d’affilée'},
  {id:'up',g:'↑',c:'#12a37f',n:'Ça monte !',d:'Gagner un niveau'},
- {id:'all',g:'6',c:'#4a6cf7',n:'Touche-à-tout',d:'Essayer les 6 calculs'},
+ {id:'all',g:String(TYPES.length),c:'#4a6cf7',n:'Touche-à-tout',d:'Essayer tous les calculs'},
  {id:'st50',g:'50',c:'#ffb400',n:'50 étoiles',d:'Gagner 50 étoiles'},
  {id:'st200',g:'200',c:'#ffb400',n:'200 étoiles',d:'Gagner 200 étoiles'},
  {id:'st500',g:'500',c:'#ffb400',n:'500 étoiles',d:'Gagner 500 étoiles'},
@@ -395,7 +471,7 @@ const BADGES=[
 
 /* ---------- état et sauvegarde ---------- */
 const KEY='maths-etoiles-v1';
-const def=()=>({v:1,name:'',stars:0,series:0,bestStreak:0,updated:0,
+const def=()=>({v:1,name:'',friends:[],stars:0,series:0,bestStreak:0,updated:0,
   settings:{n:10,pass:.8,sound:true},
   lv:Object.fromEntries(TYPES.map(t=>[t.id,1])),best:{},st:{},days:{},badges:{},done:{}});
 const norm=s=>{const d=def();s=s&&typeof s=='object'?s:{};const o={...d,...s};
@@ -426,8 +502,8 @@ function renderHome(){
   $('hi').textContent=S.name?'Bonjour '+S.name+' !':'Bonjour !';
   $('hiSub').textContent=S.series?'Choisis un calcul pour gagner des étoiles.':'Choisis un calcul pour commencer !';
   $('totStars').textContent=S.stars;$('totBadges').textContent=Object.keys(S.badges).length;
-  $('tiles').innerHTML=TYPES.map(t=>{const l=S.lv[t.id],m=maxL(t.id),done=S.done[t.id];
-    return '<button class="tile" data-t="'+t.id+'" style="--c:'+t.c+'"><span class="g">'+t.g+'</span><b>'+t.name+'</b><span class="lvl">'+(done&&l==m?'Niveau max réussi !':'Niveau '+l+' sur '+m)+'</span>'+dots(done&&l==m?m:l-1,m)+'<small>'+t.levels[l-1]+'</small></button>'}).join('')}
+  $('tiles').innerHTML=GROUPS.map(([gid,gn])=>'<h2 class="grp">'+gn+'</h2>'+TYPES.filter(t=>t.grp==gid).map(t=>{const l=S.lv[t.id],m=maxL(t.id),done=S.done[t.id];
+    return '<button class="tile" data-t="'+t.id+'" style="--c:'+t.c+'"><span class="g'+(t.g.length>2?' sm':'')+'">'+t.g+'</span><b>'+t.name+'</b><span class="lvl">'+(done&&l==m?'Niveau max réussi !':'Niveau '+l+' sur '+m)+'</span>'+dots(done&&l==m?m:l-1,m)+'<small>'+t.levels[l-1]+'</small></button>'}).join('')).join('')}
 
 function renderTroph(){const n=Object.keys(S.badges).length;
   $('trophSub').textContent=n+' trophée'+(n>1?'s':'')+' sur '+BADGES.length;
@@ -440,10 +516,10 @@ function renderStats(){
   const mx=Math.max(5,...days.map(d=>d[1]));
   $('week').innerHTML=days.map(([d,v],i)=>'<div><em>'+(v||'')+'</em><i style="height:'+Math.round(v/mx*100)+'%"></i>'+(i==6?'Auj.':['Di','Lu','Ma','Me','Je','Ve','Sa'][d.getDay()])+'</div>').join('');
   $('rows').innerHTML=TYPES.map(t=>{const s=S.st[t.id]||{ok:0,tot:0},pc=s.tot?Math.round(s.ok/s.tot*100):0;
-    return '<div class="row" style="--c:'+t.c+'"><span class="g">'+t.g+'</span><div><b>'+t.name+'</b> <small>niveau '+S.lv[t.id]+'/'+maxL(t.id)+' · '+s.ok+' sur '+s.tot+'</small><div class="bar"><i style="width:'+pc+'%"></i></div></div><span class="pc">'+(s.tot?pc+' %':'–')+'</span></div>'}).join('')}
+    return '<div class="row" style="--c:'+t.c+'"><span class="g'+(t.g.length>2?' sm':'')+'">'+t.g+'</span><div><b>'+t.name+'</b> <small>niveau '+S.lv[t.id]+'/'+maxL(t.id)+' · '+s.ok+' sur '+s.tot+'</small><div class="bar"><i style="width:'+pc+'%"></i></div></div><span class="pc">'+(s.tot?pc+' %':'–')+'</span></div>'}).join('')}
 
 function renderSets(){
-  $('nom').value=S.name;$('nq').value=String(S.settings.n);$('seuil').value=String(S.settings.pass);$('son').checked=!!S.settings.sound;
+  $('nom').value=S.name;$('amis').value=(S.friends||[]).join(', ');$('nq').value=String(S.settings.n);$('seuil').value=String(S.settings.pass);$('son').checked=!!S.settings.sound;
   $('lvSet').innerHTML=TYPES.map(t=>'<div class="lvrow"><div><b>'+t.name+'</b><small>'+t.levels[S.lv[t.id]-1]+'</small></div><button data-lv="'+t.id+'" data-d="-1" aria-label="Baisser le niveau">−</button><output>'+S.lv[t.id]+'</output><button data-lv="'+t.id+'" data-d="1" aria-label="Monter le niveau">+</button></div>').join('');
   resetArm=false;$('reset').className='danger';$('reset').textContent='Tout remettre à zéro'}
 
@@ -465,7 +541,7 @@ function drawGame(){
   const c=game.cur,t=TY[c.t];
   $('prog').innerHTML=Array.from({length:game.n},(_,i)=>'<i class="'+(i<game.items.length?(game.items[i].ok?'ok':'ko'):i==game.i?'cur':'')+'"></i>').join('');
   $('qInfo').textContent=t.name+' · niveau '+c.l;
-  const q=$('q');q.textContent=c.q;q.className='q'+(c.long?' long':'');
+  const q=$('q');q.textContent=c.q;q.className='q'+(c.long?' long':c.q.length>13?' mid':'');
   $('comma').disabled=!c.eur;
   $('streak').hidden=streak<2;$('streak').textContent=streak+' d’affilée';
   if(!game.lock){$('fb').classList.remove('show');$('pad').style.visibility='visible'}
@@ -554,6 +630,7 @@ addEventListener('keydown',e=>{if(scr!='game'||e.target.tagName=='INPUT')return;
   if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key==','||e.key=='.')key(',');else if(e.key=='Backspace')key('del');
   else if(e.key=='Enter'){e.preventDefault();game?.lock?next():key('ok')}});
 $('nom').addEventListener('input',e=>{S.name=e.target.value.trim().slice(0,20);save()});
+$('amis').addEventListener('input',e=>{S.friends=e.target.value.split(/[,;]+/).map(x=>x.trim().slice(0,20)).filter(Boolean).slice(0,12);save()});
 $('nq').addEventListener('change',e=>{S.settings.n=+e.target.value;save()});
 $('seuil').addEventListener('change',e=>{S.settings.pass=+e.target.value;save()});
 $('son').addEventListener('change',e=>{S.settings.sound=e.target.checked;save()});

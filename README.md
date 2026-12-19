@@ -12,16 +12,25 @@ Jeu de calcul pour le CE2, utilisable sans connexion. C'est la version web de [M
 
 ## Contenu
 
-Six types d'exercices, chacun avec ses propres niveaux :
+Treize types d'exercices, chacun avec ses propres niveaux :
 
-| Exercice | Niveaux |
-|---|---|
-| Addition | Unités, retenue, dizaines, centaines (avec et sans retenue) |
-| Soustraction | Unités, retenue, dizaines, centaines (avec et sans retenue) |
-| Multiplication | Tables de 2, 5 et 10 jusqu'à 2 à 9, puis grand nombre × chiffre |
-| Numération | Dizaines/unités, centaines, chiffre des…, nombres en lettres, milliers |
-| Euros | Euros entiers, dizaines de centimes, centimes, jusqu'à 100 € |
-| Problèmes | 15 énoncés en 5 niveaux |
+| Famille | Exercice | Niveaux |
+|---|---|---|
+| Calcul | Addition | Unités, retenue, dizaines, centaines (avec et sans retenue) |
+| Calcul | Soustraction | Unités, retenue, dizaines, centaines (avec et sans retenue) |
+| Calcul | Multiplication | Tables de 2, 5 et 10 jusqu'à 2 à 9, puis grand nombre × chiffre |
+| Calcul | Division | Partage, tables, problèmes de partage, paquets complets, reste |
+| Calcul | Compléments | À 10, à 20, à la dizaine, à 100, à 1 000 |
+| Calcul | Doubles et moitiés | Jusqu'à 10, 20, 50, 100, centaines |
+| Calcul | × 10, × 100 | × 10, × 100, × 1 000, ÷ 10 et ÷ 100 |
+| Nombres | Numération | Dizaines/unités, centaines, chiffre des…, nombres en lettres, milliers |
+| Nombres | Suites logiques | De 1, 2, 5, 10, 25, 50, 100 en plus ou en moins, nombre manquant |
+| Nombres | Arrondir | À la dizaine, à la centaine, au millier, encadrement |
+| Mesures | Euros | Euros entiers, dizaines de centimes, centimes, jusqu'à 100 € |
+| Mesures | Mesures | m/cm, kg/g, L/cL, km/m, mesures mélangées |
+| Problèmes | Problèmes | 27 énoncés en 6 niveaux : informations inutiles, problèmes à l'envers, moitié, tiers, quart |
+
+Les problèmes utilisent les prénoms saisis dans les réglages (copains, famille).
 
 On gagne 1 étoile par bonne réponse, avec des bonus pour les séries et les sans-faute, ainsi que 17 trophées à débloquer. On passe au niveau suivant avec 8 bonnes réponses sur 10 (modifiable dans les réglages).
 

@@ -1,6 +1,6 @@
 // Garde l'appli en mémoire pour qu'elle marche sans connexion.
 // Changer VERSION à chaque mise à jour des fichiers.
-const VERSION = 'maths-etoiles-v1';
+const VERSION = 'maths-etoiles-v2';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',

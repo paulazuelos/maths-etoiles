@@ -36,6 +36,14 @@ On gagne 1 étoile par bonne réponse, avec des bonus pour les séries et les sa
 
 La progression est enregistrée dans le navigateur du téléphone (localStorage).
 
+## Branche `test-jeux-interactifs` (à tester)
+
+- **Nouveaux exercices** : Comparer (<, =, >), Ranger des nombres, Lire l'heure (horloge), Durées, Rendre la monnaie (pièces et billets), Calendrier.
+- **Défi du jour** : 5 questions surprises par jour, avec une série de jours consécutifs.
+- **Jeux** : Contre la montre, Mémory des tables, Pyramide, Carré magique, Le compte est bon.
+- **Habille ta chouette** : 8 accessoires débloqués avec les étoiles.
+- **Bilan pour les parents** (page Progrès) : notions à retravailler, notions maîtrisées, dernières erreurs.
+
 ## Fichiers
 
 - `index.html` : toute l'appli (HTML, CSS et JavaScript, sans dépendance)

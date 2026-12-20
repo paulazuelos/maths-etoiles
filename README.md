@@ -39,7 +39,10 @@ La progression est enregistrée dans le navigateur du téléphone (localStorage)
 ## Aussi dans l'appli
 
 - **Nouveaux exercices** : Comparer (<, =, >), Ranger des nombres, Lire l'heure (horloge), Durées, Rendre la monnaie (pièces et billets), Calendrier.
-- **Défi du jour** : 5 questions surprises par jour, avec une série de jours consécutifs.
+- **Quiz du jour** : 5 questions surprises par jour, avec une série de jours consécutifs.
+- **Mes défis du jour** : 3 calculs proposés chaque jour (le moins réussi, le moins joué, un calcul à découvrir) ; étoiles doublées, et 10 étoiles bonus plus un trophée quand les 3 sont relevés.
+- **Changer d'exercice** : après N séries d'affilée du même calcul ou du même jeu (réglable), l'appli propose un autre calcul ; en mode strict, l'exercice se repose jusqu'à ce qu'un autre soit joué.
+- **Exercices et jeux désactivables** par les parents dans les réglages.
 - **Jeux** : Contre la montre, Mémory des tables, Pyramide, Carré magique, Le compte est bon.
 - **Habille ta chouette** : 8 accessoires débloqués avec les étoiles.
 - **Bilan pour les parents** (page Progrès) : notions à retravailler, notions maîtrisées, dernières erreurs.

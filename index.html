@@ -97,7 +97,8 @@ section[hidden]{display:none}
     </div>
   </div>
   <button class="inst" id="instBtn" hidden>Installer l’appli sur ce téléphone</button>
-  <button class="daily" id="dailyBtn"><div><b>Défi du jour</b><span id="dailySub"></span></div><div class="flames" id="flames" aria-hidden="true"></div></button>
+  <div class="defis" id="defis"></div>
+  <button class="daily" id="dailyBtn"><div><b>Quiz du jour</b><span id="dailySub"></span></div><div class="flames" id="flames" aria-hidden="true"></div></button>
   <button class="mix" id="mixBtn">
     <svg viewBox="0 0 24 24"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>
     <div><b>Défi mélangé</b><span>Un peu de tout, chacun à ton niveau</span></div>
@@ -197,6 +198,16 @@ section[hidden]{display:none}
 .gain{font-weight:800;font-size:18px}
 .banner{background:var(--ok);color:#fff;border-radius:18px;padding:12px 16px;font:600 20px Fredoka,sans-serif;width:100%}
 .banner.alt{background:var(--warn)}
+.banner.gold{background:#ffb400;color:#3b2a00}
+.defis{background:var(--card);border-radius:22px;padding:14px;box-shadow:0 5px 0 var(--line);display:flex;flex-direction:column;gap:10px}
+.dfh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.dfh b{font:600 22px Fredoka,sans-serif}.dfh span{font-size:14px;font-weight:800;color:var(--soft)}
+.dfl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.df{background:var(--bg);border-radius:16px;padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;position:relative;min-height:44px}
+.df .g{width:40px;height:40px;font-size:20px}.df .g.sm{font-size:15px}
+.df b{font:600 15px Fredoka,sans-serif;line-height:1.1}.df small{font-size:12px;font-weight:800;color:var(--soft)}
+.df .x2{position:absolute;top:4px;right:7px;font:700 13px Fredoka,sans-serif;color:var(--acc)}
+.df.ok{background:#c9f5e4;color:#0b5e49}.df.ok .x2{color:var(--ok)}.df.ok small{color:#0b5e49}
+.df.rest{opacity:.5}
 .newb{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .rev{background:var(--card);border-radius:22px;padding:14px 16px;box-shadow:0 5px 0 var(--line)}
 .rev h3{font-size:20px;margin-bottom:6px}
@@ -218,6 +229,7 @@ section[hidden]{display:none}
     <div class="score" id="endScore"></div>
     <p class="gain" id="endGain"></p>
     <div class="banner" id="endBanner" hidden></div>
+    <div class="banner gold" id="endDefi" hidden></div>
     <div class="newb" id="endBadges"></div>
   </div>
   <div class="btns" id="endBtns"></div>
@@ -618,8 +630,10 @@ const BADGES=[
  {id:'st500',g:'500',c:'#ffb400',n:'500 étoiles',d:'Gagner 500 étoiles'},
  {id:'d3',g:'3j',c:'#10a39a',n:'Régulière',d:'Jouer 3 jours différents'},
  {id:'d10',g:'10j',c:'#0b7f78',n:'Super régulière',d:'Jouer 10 jours différents'},
- {id:'daily1',g:'J',c:'#f0812f',n:'Défi relevé',d:'Faire un défi du jour'},
- {id:'daily7',g:'7',c:'#c4260c',n:'Une semaine de défis',d:'7 défis du jour de suite'},
+ {id:'daily1',g:'Q',c:'#f0812f',n:'Quiz relevé',d:'Faire un quiz du jour'},
+ {id:'daily7',g:'7',c:'#c4260c',n:'Une semaine de quiz',d:'7 quiz du jour de suite'},
+ {id:'defis1',g:'3',c:'#ffb400',n:'Mes 3 défis',d:'Relever les 3 défis d’une journée'},
+ {id:'defis7',g:'7j',c:'#c98a00',n:'Semaine de championne',d:'Relever les 3 défis 7 jours de suite'},
  {id:'chrono20',g:'60',c:'#e5337a',n:'Rapide comme l’éclair',d:'20 bonnes réponses en 60 secondes'},
  {id:'memory',g:'M',c:'#8a5cf6',n:'Mémoire d’éléphant',d:'Finir le mémory en 9 coups ou moins'},
  {id:'pyr',g:'△',c:'#ef8a17',n:'Bâtisseuse',d:'Terminer une pyramide'},
@@ -630,11 +644,11 @@ const BADGES=[
 
 /* ---------- état et sauvegarde ---------- */
 const KEY='maths-etoiles-v1';
-const def=()=>({v:1,name:'',friends:[],acc:'',errs:[],tags:{},games:{},daily:{},off:{},stars:0,series:0,bestStreak:0,updated:0,
+const def=()=>({v:1,name:'',friends:[],acc:'',errs:[],tags:{},games:{},daily:{},off:{},defisDays:{},lastp:{},stars:0,series:0,bestStreak:0,updated:0,
   settings:{n:10,pass:.8,sound:true,rot:3,rotMode:'suggest'},run:{id:'',n:0},
   lv:Object.fromEntries(TYPES.map(t=>[t.id,1])),best:{},st:{},days:{},badges:{},done:{}});
 const norm=s=>{const d=def();s=s&&typeof s=='object'?s:{};const o={...d,...s};
-  for(const k of['settings','lv','best','st','days','badges','done','tags','games','daily','off'])o[k]={...d[k],...(s[k]||{})};
+  for(const k of['settings','lv','best','st','days','badges','done','tags','games','daily','off','defisDays','lastp'])o[k]={...d[k],...(s[k]||{})};
   if(!Array.isArray(o.errs))o.errs=[];if(!Array.isArray(o.friends))o.friends=[];
   for(const t of TYPES)o.lv[t.id]=Math.min(maxL(t.id),Math.max(1,o.lv[t.id]|0||1));return o};
 let S=def();
@@ -662,7 +676,7 @@ function renderHome(){
   $('hi').textContent=S.name?'Bonjour '+S.name+' !':'Bonjour !';
   $('hiSub').textContent=S.series?'Choisis un calcul pour gagner des étoiles.':'Choisis un calcul pour commencer !';
   $('totStars').textContent=S.stars;$('totBadges').textContent=Object.keys(S.badges).length;
-  drawAcc();const dd=S.daily[today()],stk=dailyStreak();
+  drawAcc();drawDefis();const dd=S.daily[today()],stk=dailyStreak();
   $('dailySub').textContent=dd?'Fait aujourd’hui : '+dd.ok+' sur '+dd.n+(stk>1?' · '+stk+' jours de suite':''):'5 questions surprises'+(stk?' · '+stk+' jour'+(stk>1?'s':'')+' de suite':'');
   $('flames').innerHTML=Array.from({length:7},(_,i)=>{const x=new Date();x.setDate(x.getDate()-6+i);return '<i class="'+(S.daily[dkey(x)]?'on':'')+'"></i>'}).join('');
   const gOn=Object.entries(GAMES).filter(([id])=>isOn('g:'+id));
@@ -788,14 +802,17 @@ function finish(){
   S.series++;award('first');
   let banner='',alt=false,up=false;
   if(ok==g.n&&!g.noStars){S.stars+=5;g.gained+=5;award('perfect')}
-  if(g.mode=='daily'){if(!g.noStars){S.daily[d]={ok,n:g.n};award('daily1');const k=dailyStreak();if(k>=7)award('daily7');banner='Défi du jour relevé'+(k>1?' : '+k+' jours de suite !':' !')}else banner='Entraînement : les étoiles du défi sont déjà gagnées aujourd’hui'}
+  if(g.mode=='daily'){if(!g.noStars){S.daily[d]={ok,n:g.n};award('daily1');const k=dailyStreak();if(k>=7)award('daily7');banner='Quiz du jour terminé'+(k>1?' : '+k+' jours de suite !':' !')}else banner='Entraînement : les étoiles du quiz sont déjà gagnées aujourd’hui'}
   else if(g.mode!='mix'){const t=g.mode,l=g.lvl,m=maxL(t);
     S.best[t]=S.best[t]||{};S.best[t][l]=Math.max(S.best[t][l]||0,medal);
     if(ratio>=S.settings.pass-1e-9){
       if(l<m&&S.lv[t]==l){S.lv[t]=l+1;up=true;award('up');banner='Niveau '+(l+1)+' débloqué : '+TY[t].levels[l]}
       else if(l==m){S.done[t]=1;award('max_'+t);banner='Dernier niveau réussi, tu es experte !'}}
     else{alt=true;const need=Math.ceil(S.settings.pass*g.n-1e-9);banner='Encore une série avec '+need+' bonnes réponses pour débloquer le niveau suivant'}}
-  const rk=runKey(g);noteRun(rk);if(rk){S.lastp=S.lastp||{};S.lastp[rk]=d}
+  const rk=runKey(g);noteRun(rk);let defiMsg='';
+  if(rk){S.lastp[rk]=d;const df=defisToday();
+    if(df.ids.includes(rk)&&!df.done.includes(rk)){df.done.push(rk);S.stars+=g.gained;g.gained*=2;defiMsg='Défi du jour relevé : tes étoiles sont doublées !';
+      if(df.done.length===df.ids.length){S.stars+=10;g.gained+=10;S.defisDays[d]=1;award('defis1');if(defisStreak()>=7)award('defis7');defiMsg='Les 3 défis du jour sont relevés ! Étoiles doublées et 10 étoiles bonus'}}}
   if(TYPES_ON().every(t=>S.st[t.id]?.tot))award('all');
   for(const[k,v]of[['st50',50],['st200',200],['st500',500]])if(S.stars>=v)award(k);
   const nd=Object.keys(S.days).length;if(nd>=3)award('d3');if(nd>=10)award('d10');
@@ -805,6 +822,7 @@ function finish(){
   $('endTitle').textContent=ratio==1?'Parfait'+nm+' !':ratio>=.9?'Excellent'+nm+' !':ratio>=.7?'Très bien'+nm+' !':ratio>=.5?'Bien joué'+nm+' !':'Courage'+nm+' !';
   $('endScore').innerHTML=ok+'<small> / '+g.n+'</small>';
   $('endGain').innerHTML='Tu as gagné '+g.gained+' '+STAR+(ok==g.n&&!g.noStars?' dont 5 de bonus sans faute':'');
+  const bd=$('endDefi');bd.hidden=!defiMsg;bd.textContent=defiMsg;
   const bn=$('endBanner');bn.hidden=!banner;bn.textContent=banner;bn.className='banner'+(alt?' alt':'');
   $('endBadges').innerHTML=newB.map(id=>{const b=BADGES.find(x=>x.id==id);return '<div class="bdg" style="--c:'+b.c+'"><span class="medal">'+b.g+'</span><b>'+b.n+'</b><small>Nouveau trophée</small></div>'}).join('');
   const btn=[];const sug=needChange(rk)?suggestNext(rk):null;
@@ -819,11 +837,30 @@ function finish(){
   const bad=g.items.filter(x=>!x.ok);
   $('endRev').innerHTML=bad.length?'<h3>À revoir ensemble</h3><ul>'+bad.map(x=>'<li><span>'+esc(x.q.replace(' = ?',''))+'</span><span><span class="bad">'+esc(x.a)+'</span> → <span class="good">'+esc(x.s)+'</span></span></li>').join('')+'</ul>':'<h3>Aucune erreur !</h3><p style="margin:0;font-weight:700">Toutes les réponses sont justes.</p>';
   show('end');
-  if(up||ok==g.n||newB.length){beep(SND.up);confetti()}}
+  if(up||ok==g.n||newB.length||defiMsg){beep(SND.up);confetti()}}
 function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=$('conf'),cols=['#ff7a45','#10a39a','#e5337a','#4a6cf7','#ffb400','#8a5cf6'];
   c.innerHTML=Array.from({length:50},()=>'<i style="left:'+R(0,100)+'%;background:'+pick(cols)+';animation-duration:'+(1.6+Math.random()*1.6).toFixed(2)+'s;animation-delay:'+(Math.random()*.6).toFixed(2)+'s"></i>').join('');setTimeout(()=>c.innerHTML='',3800)}
 
-/* ---------- défi du jour ---------- */
+/* ---------- mes défis du jour : le moins réussi, le moins joué, un calcul à découvrir ----------
+   Choisis une fois par jour (fixes pour la journée) parmi les calculs actifs. Un défi est relevé dès qu'une série
+   de ce calcul est terminée dans la journée : ses étoiles sont doublées ; les 3 relevés donnent 10 étoiles et un trophée. */
+function defisToday(){const d=today(),prev=S.defis&&S.defis.d===d?S.defis:null;
+  if(prev&&prev.ids.length&&prev.ids.every(isOn))return prev;
+  const on=TYPES_ON(),rnd=seeded(hashS(d+'defis')),st=id=>S.st[id]||{ok:0,tot:0},ids=[],why=[],lp=id=>S.lastp[id]||'';
+  const add=(id,w)=>{if(id&&!ids.includes(id)&&ids.length<3){ids.push(id);why.push(w)}};
+  const played=on.filter(t=>st(t.id).tot>0);
+  if(played.length)add(played.slice().sort((a,b)=>st(a.id).ok/st(a.id).tot-st(b.id).ok/st(b.id).tot)[0].id,'À retravailler');
+  const lw=played.filter(t=>!ids.includes(t.id)).sort((a,b)=>(st(a.id).tot-st(b.id).tot)||(lp(a.id)<lp(b.id)?-1:lp(a.id)>lp(b.id)?1:0))[0];if(lw)add(lw.id,'Peu joué');
+  const never=on.filter(t=>!st(t.id).tot&&!ids.includes(t.id));if(never.length)add(never[Math.floor(rnd()*never.length)].id,'À découvrir');
+  for(const t of on.map(t=>[rnd(),t]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]))add(t.id,'Pour varier');
+  S.defis={d,ids,why,done:prev?prev.done.filter(x=>ids.includes(x)):[]};save();return S.defis}
+function defisStreak(){let n=0;const x=new Date();if(!S.defisDays[dkey(x)])x.setDate(x.getDate()-1);while(S.defisDays[dkey(x)]){n++;x.setDate(x.getDate()-1)}return n}
+function drawDefis(){const df=defisToday(),n=df.done.length,k=defisStreak();
+  $('defis').innerHTML='<div class="dfh"><b>Mes défis du jour</b><span>'+(n===df.ids.length?'Tous relevés !':n+' sur '+df.ids.length+' · étoiles ×2')+(k>1?' · '+k+' jours de suite':'')+'</span></div><div class="dfl">'+df.ids.map((id,i)=>{const t=TY[id],ok=df.done.includes(id);
+    return '<button class="df'+(ok?' ok':'')+(resting(id)?' rest':'')+'" data-df="'+id+'" style="--c:'+t.c+'"><span class="x2">'+(ok?'✓':'×2')+'</span><span class="g'+(t.g.length>2?' sm':'')+'">'+t.g+'</span><b>'+t.name+'</b><small>'+(ok?'Relevé':df.why[i])+'</small></button>'}).join('')+'</div>'}
+SUGGEST.push(ex=>{const df=defisToday();return df.ids.find(id=>id!==ex&&!df.done.includes(id)&&!resting(id))});
+
+/* ---------- quiz du jour (5 questions surprises) ---------- */
 const dkey=x=>x.getFullYear()+'-'+pad2(x.getMonth()+1)+'-'+pad2(x.getDate());
 function dailyStreak(){let n=0;const x=new Date();if(!S.daily[dkey(x)])x.setDate(x.getDate()-1);while(S.daily[dkey(x)]){n++;x.setDate(x.getDate()-1)}return n}
 const seeded=seed=>{let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
@@ -937,6 +974,7 @@ $('tiles').addEventListener('click',e=>{const g=e.target.closest('[data-game]'),
   if(resting(k)){beep(SND.ko);return toast('Ce '+(g?'jeu':'calcul')+' se repose. Joue d’abord à autre chose !')}
   beep(SND.tap);g?play(g.dataset.game):start(b.dataset.t)});
 $('dailyBtn').addEventListener('click',()=>{beep(SND.tap);start('daily')});
+$('defis').addEventListener('click',e=>{const b=e.target.closest('[data-df]');if(!b)return;const id=b.dataset.df;if(resting(id)){beep(SND.ko);return toast('Ce calcul se repose. Joue d’abord à autre chose !')}beep(SND.tap);start(id)});
 $('alt').addEventListener('click',e=>{if(!game||game.lock)return;const b=e.target.closest('button');if(!b||b.disabled)return;const c=game.cur;
   if(b.dataset.c!=null)return submit(b.dataset.c);
   if(b.dataset.o!=null)game.sel.push(+b.dataset.o);else if(b.dataset.m!=null){if(game.coins.length<30)game.coins.push(+b.dataset.m)}

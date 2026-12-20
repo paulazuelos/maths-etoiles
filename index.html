@@ -313,7 +313,9 @@ section[hidden]{display:none}
 .set input[type=text],.set select{width:100%;font:700 16px Nunito,sans-serif;padding:12px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px}
 .tog{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:800;min-height:48px}
 .tog input{width:26px;height:26px;accent-color:var(--acc)}
-.lvrow{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px 44px;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.lvrow{display:grid;grid-template-columns:32px minmax(0,1fr) 44px 44px 44px;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.lvrow.g2{grid-template-columns:32px minmax(0,1fr)}
+.lvrow input{width:24px;height:24px;accent-color:var(--acc)}.lvrow.off>div,.lvrow.off output{opacity:.45}
 .lvrow b{font:600 17px Fredoka,sans-serif;display:block}.lvrow small{font-size:13px;color:var(--soft);font-weight:700}
 .lvrow button{height:44px;border-radius:12px;background:var(--bg);font:700 22px Fredoka,sans-serif}
 .lvrow output{text-align:center;font:600 22px Fredoka,sans-serif}
@@ -335,7 +337,8 @@ section[hidden]{display:none}
     <select id="seuil"><option value="0.7">7 bonnes réponses sur 10</option><option value="0.8">8 bonnes réponses sur 10</option><option value="0.9">9 bonnes réponses sur 10</option><option value="1">Série sans faute</option></select>
     <div class="tog" style="margin-top:10px"><span>Sons</span><input type="checkbox" id="son"></div>
   </div>
-  <div class="panel"><h3>Niveaux</h3><div id="lvSet"></div><p class="note">Ajuste un niveau si l’exercice est trop facile ou trop difficile.</p></div>
+  <div class="panel"><h3>Exercices et niveaux</h3><div id="lvSet"></div><p class="note">Décoche un exercice pour le retirer de l’accueil, du défi mélangé et des défis. Ajuste un niveau s’il est trop facile ou trop difficile.</p></div>
+  <div class="panel"><h3>Jeux</h3><div id="gmSet"></div><p class="note" id="offNote">Décoche un jeu pour le retirer de l’accueil.</p></div>
   <div class="panel">
     <h3>Sauvegarde</h3>
     <p class="note" id="syncNote" style="margin:0 0 8px">La progression est enregistrée sur ce téléphone, même sans connexion. Elle est effacée si on supprime les données du navigateur.</p>
@@ -577,6 +580,9 @@ const PB=[
  [6,()=>{const n=4*R(5,8);return['Il y a '+n+' élèves dans la classe. Les trois quarts font du sport le mercredi. Combien d’élèves font du sport le mercredi ?',n/4*3]}]
 ];
 const GROUPS=[['jeux','Jeux'],['calc','Calcul'],['nomb','Nombres'],['mes','Mesures, temps et monnaie'],['pb','Problèmes']];
+/* exercices et jeux que les parents ont laissés actifs */
+const isOn=id=>!S.off[id];
+const TYPES_ON=()=>TYPES.filter(t=>isOn(t.id));
 const TY=Object.fromEntries(TYPES.map(t=>[t.id,t]));
 const maxL=t=>TY[t].levels.length;
 
@@ -605,11 +611,11 @@ const BADGES=[
 
 /* ---------- état et sauvegarde ---------- */
 const KEY='maths-etoiles-v1';
-const def=()=>({v:1,name:'',friends:[],acc:'',errs:[],tags:{},games:{},daily:{},stars:0,series:0,bestStreak:0,updated:0,
+const def=()=>({v:1,name:'',friends:[],acc:'',errs:[],tags:{},games:{},daily:{},off:{},stars:0,series:0,bestStreak:0,updated:0,
   settings:{n:10,pass:.8,sound:true},
   lv:Object.fromEntries(TYPES.map(t=>[t.id,1])),best:{},st:{},days:{},badges:{},done:{}});
 const norm=s=>{const d=def();s=s&&typeof s=='object'?s:{};const o={...d,...s};
-  for(const k of['settings','lv','best','st','days','badges','done','tags','games','daily'])o[k]={...d[k],...(s[k]||{})};
+  for(const k of['settings','lv','best','st','days','badges','done','tags','games','daily','off'])o[k]={...d[k],...(s[k]||{})};
   if(!Array.isArray(o.errs))o.errs=[];if(!Array.isArray(o.friends))o.friends=[];
   for(const t of TYPES)o.lv[t.id]=Math.min(maxL(t.id),Math.max(1,o.lv[t.id]|0||1));return o};
 let S=def();
@@ -640,7 +646,8 @@ function renderHome(){
   drawAcc();const dd=S.daily[today()],stk=dailyStreak();
   $('dailySub').textContent=dd?'Fait aujourd’hui : '+dd.ok+' sur '+dd.n+(stk>1?' · '+stk+' jours de suite':''):'5 questions surprises'+(stk?' · '+stk+' jour'+(stk>1?'s':'')+' de suite':'');
   $('flames').innerHTML=Array.from({length:7},(_,i)=>{const x=new Date();x.setDate(x.getDate()-6+i);return '<i class="'+(S.daily[dkey(x)]?'on':'')+'"></i>'}).join('');
-  $('tiles').innerHTML=GROUPS.map(([gid,gn])=>'<h2 class="grp">'+gn+'</h2>'+(gid=='jeux'?Object.entries(GAMES).map(([id,g])=>'<button class="tile" data-game="'+id+'" style="--c:'+g.c+'"><span class="g'+(g.g.length>2?' sm':'')+'">'+g.g+'</span><b>'+g.name+'</b><small>'+g.sub()+'</small></button>').join(''):'')+TYPES.filter(t=>t.grp==gid).map(t=>{const l=S.lv[t.id],m=maxL(t.id),done=S.done[t.id];
+  const gOn=Object.entries(GAMES).filter(([id])=>isOn('g:'+id));
+  $('tiles').innerHTML=GROUPS.filter(([gid])=>gid=='jeux'?gOn.length:TYPES_ON().some(t=>t.grp==gid)).map(([gid,gn])=>'<h2 class="grp">'+gn+'</h2>'+(gid=='jeux'?gOn.map(([id,g])=>'<button class="tile" data-game="'+id+'" style="--c:'+g.c+'"><span class="g'+(g.g.length>2?' sm':'')+'">'+g.g+'</span><b>'+g.name+'</b><small>'+g.sub()+'</small></button>').join(''):'')+TYPES_ON().filter(t=>t.grp==gid).map(t=>{const l=S.lv[t.id],m=maxL(t.id),done=S.done[t.id];
     return '<button class="tile" data-t="'+t.id+'" style="--c:'+t.c+'"><span class="g'+(t.g.length>2?' sm':'')+'">'+t.g+'</span><b>'+t.name+'</b><span class="lvl">'+(done&&l==m?'Niveau max réussi !':'Niveau '+l+' sur '+m)+'</span>'+dots(done&&l==m?m:l-1,m)+'<small>'+t.levels[l-1]+'</small></button>'}).join('')).join('')}
 
 function renderTroph(){const n=Object.keys(S.badges).length;
@@ -668,7 +675,8 @@ function renderBilan(){
    +'<h4>Dernières erreurs</h4>'+(S.errs.length?'<ul>'+S.errs.slice(0,8).map(e=>'<li><span>'+esc(e.q.replace(' = ?',''))+'</span><span><span class="bad">'+esc(e.a)+'</span> → <span class="good">'+esc(e.s)+'</span></span></li>').join('')+'</ul>':'<p class="note">Aucune erreur enregistrée.</p>')}
 function renderSets(){
   $('nom').value=S.name;$('amis').value=(S.friends||[]).join(', ');$('nq').value=String(S.settings.n);$('seuil').value=String(S.settings.pass);$('son').checked=!!S.settings.sound;
-  $('lvSet').innerHTML=TYPES.map(t=>'<div class="lvrow"><div><b>'+t.name+'</b><small>'+t.levels[S.lv[t.id]-1]+'</small></div><button data-lv="'+t.id+'" data-d="-1" aria-label="Baisser le niveau">−</button><output>'+S.lv[t.id]+'</output><button data-lv="'+t.id+'" data-d="1" aria-label="Monter le niveau">+</button></div>').join('');
+  $('gmSet').innerHTML=Object.entries(GAMES).map(([id,g])=>'<label class="lvrow g2'+(isOn('g:'+id)?'':' off')+'"><input type="checkbox" data-on="g:'+id+'"'+(isOn('g:'+id)?' checked':'')+'><div><b>'+g.name+'</b></div></label>').join('');
+  $('lvSet').innerHTML=TYPES.map(t=>'<div class="lvrow'+(isOn(t.id)?'':' off')+'"><input type="checkbox" data-on="'+t.id+'"'+(isOn(t.id)?' checked':'')+' aria-label="'+t.name+' actif"><div><b>'+t.name+'</b><small>'+t.levels[S.lv[t.id]-1]+'</small></div><button data-lv="'+t.id+'" data-d="-1" aria-label="Baisser le niveau">−</button><output>'+S.lv[t.id]+'</output><button data-lv="'+t.id+'" data-d="1" aria-label="Monter le niveau">+</button></div>').join('');
   resetArm=false;$('reset').className='danger';$('reset').textContent='Tout remettre à zéro'}
 
 /* ---------- partie ---------- */
@@ -680,8 +688,8 @@ function start(mode){
   if(mode=='daily'){game.qs=dailyQs();game.noStars=!!S.daily[today()]}
   else if(mode!='mix')game.lvl=S.lv[mode];
   show('game');ask()}
-function pickType(){const d=S.days[today()]?.by||{};const w=TYPES.map(t=>1/((d[t.id]||0)+1));let r=Math.random()*w.reduce((a,b)=>a+b,0);
-  for(let i=0;i<w.length;i++){r-=w[i];if(r<=0)return TYPES[i].id}return TYPES[0].id}
+function pickType(){const T=TYPES_ON(),d=S.days[today()]?.by||{};const w=T.map(t=>1/((d[t.id]||0)+1));let r=Math.random()*w.reduce((a,b)=>a+b,0);
+  for(let i=0;i<w.length;i++){r-=w[i];if(r<=0)return T[i].id}return T[0].id}
 function ask(){
   if(game.qs){game.cur=game.qs[game.i]}
   else{const t=game.mode=='mix'?pickType():game.mode,l=game.mode=='mix'?S.lv[t]:game.lvl;let q;
@@ -768,7 +776,7 @@ function finish(){
       if(l<m&&S.lv[t]==l){S.lv[t]=l+1;up=true;award('up');banner='Niveau '+(l+1)+' débloqué : '+TY[t].levels[l]}
       else if(l==m){S.done[t]=1;award('max_'+t);banner='Dernier niveau réussi, tu es experte !'}}
     else{alt=true;const need=Math.ceil(S.settings.pass*g.n-1e-9);banner='Encore une série avec '+need+' bonnes réponses pour débloquer le niveau suivant'}}
-  if(TYPES.every(t=>S.st[t.id]?.tot))award('all');
+  if(TYPES_ON().every(t=>S.st[t.id]?.tot))award('all');
   for(const[k,v]of[['st50',50],['st200',200],['st500',500]])if(S.stars>=v)award(k);
   const nd=Object.keys(S.days).length;if(nd>=3)award('d3');if(nd>=10)award('d10');
   save();
@@ -799,7 +807,7 @@ function dailyStreak(){let n=0;const x=new Date();if(!S.daily[dkey(x)])x.setDate
 const seeded=seed=>{let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
 const hashS=x=>{let h=2166136261;for(const ch of x)h=Math.imul(h^ch.charCodeAt(0),16777619);return h>>>0};
 function dailyQs(){const old=Math.random;Math.random=seeded(hashS(today()));
-  try{const ids=TYPES.map(t=>t.id).sort(()=>Math.random()-.5).slice(0,5);return ids.map(t=>({...TY[t].gen(S.lv[t]),t,l:S.lv[t]}))}finally{Math.random=old}}
+  try{const on=TYPES_ON().map(t=>t.id).sort(()=>Math.random()-.5),ids=Array.from({length:5},(_,i)=>on[i%on.length]);return ids.map(t=>({...TY[t].gen(S.lv[t]),t,l:S.lv[t]}))}finally{Math.random=old}}
 
 /* ---------- accessoires de la chouette ---------- */
 const ACC=[
@@ -933,6 +941,9 @@ $('seuil').addEventListener('change',e=>{S.settings.pass=+e.target.value;save()}
 $('son').addEventListener('change',e=>{S.settings.sound=e.target.checked;save()});
 $('lvSet').addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(!b)return;const t=b.dataset.lv;
   S.lv[t]=Math.min(maxL(t),Math.max(1,S.lv[t]+ +b.dataset.d));if(S.lv[t]<maxL(t))delete S.done[t];save();renderSets()});
+document.querySelector('#sets').addEventListener('change',e=>{const id=e.target.dataset?.on;if(!id)return;
+  if(!e.target.checked&&!id.startsWith('g:')&&TYPES_ON().length<=1){e.target.checked=true;$('offNote').textContent='Il faut garder au moins un exercice actif.';return}
+  if(e.target.checked)delete S.off[id];else S.off[id]=1;if(S.defis)S.defis.d='';save();renderSets()});
 let resetArm=false;
 $('reset').addEventListener('click',()=>{const b=$('reset');if(!resetArm){resetArm=true;b.className='danger sure';b.textContent='Confirmer : tout effacer ?';return}
   const keep=S.settings;S=def();S.settings=keep;save();renderSets()});
